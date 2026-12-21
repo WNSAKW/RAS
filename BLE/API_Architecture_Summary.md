@@ -67,13 +67,3 @@
      - **解法 2**：將權限與裝置選擇獨立於「連線設定 UI」，連線後進入訓練場景即完全一致。
      - **解法 3**：以統一方法（如 `Calibrate()`）或選配介面（如 `ICalibratable`）隔離各廠商特有指令。
 
----
-
-## 4. 計畫書可直接套用的精簡句
-
-- **完整跨平台一句話（含 Android + Windows/PCVR + 後端 API）**：
-  > 結合 Android Java 底層 BLE 套件與 Windows 原生通訊 API（WinRT BLE `.dll`／USB SDK），將 sEMG 生理感測器整合至 Unity（支援行動裝置、一體機 VR 與 Windows PCVR）進行即時互動，並透過 HTTPS RESTful Web API（JSON）上傳訓練與生理數據至後端資料庫。
-
-- **強調硬體抽象層架構一句話**：
-  > 透過硬體抽象層介面（`ISensorReceiver`）解耦底層通訊，使 Android／一體機 VR（BLE `.jar`）與 Windows／PCVR（WinRT BLE `.dll` 或 USB／UDP 橋接）能共用同一套 Unity 上層步態／sEMG 演算法與後端 API 上傳邏輯。
-
