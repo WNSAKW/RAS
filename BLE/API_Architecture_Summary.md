@@ -34,11 +34,26 @@
 
 ## 3. 建議架構：硬體抽象層介面（`ISensorReceiver`）
 
-### 核心概念
-建立統一的硬體抽象層介面（如 `ISensorReceiver`），將「底層硬體通訊」與「上層遊戲／演算法邏輯」解耦：
-- **Android／一體機 VR**：實作 Android 端轉接器（呼叫 BLE `.jar`）。
-- **Windows／PCVR**：實作 Windows 端轉接器（呼叫 WinRT BLE `.dll`、USB Serial 或 UDP）。
-- **上層 Unity 程式**（`SlowJogging`、`StepCounter`、sEMG 演算法、`apiConnect`）：只透過統一介面接收感測資料，換平台或換硬體時上層程式無需重寫。
+### 功能說明：硬體抽象層介面解耦底層通訊在做什麼？
+硬體抽象層（Hardware Abstraction Layer, HAL）的核心概念是**建立一個「統一的軟體插座（標準介面）」**（例如 `ISensorReceiver`），將「底層硬體怎麼連線、怎麼收封包」與「上層應用程式怎麼用這些資料」完全切開：
+
+1. **統一定義資料與操作規格**：介面只規定上層需要的標準能力，例如「開始連線（`Connect`）」、「斷開連線（`Disconnect`）」、「觸發校正（`Calibrate`）」以及「拋出即時感測數據事件（`OnSensorDataReceived`）」。
+2. **各平台／各硬體獨立實作底層細節**：
+   - **Android／一體機 VR**：實作 Android 轉接器，負責呼叫 BLE `.jar`、處理 Android 藍牙權限與 GATT 訂閱。
+   - **Windows／PCVR**：實作 Windows 轉接器，負責呼叫 WinRT BLE `.dll`、USB Serial（COM Port）或 UDP／LSL 橋接。
+   - **測試環境（Mock）**：實作模擬器轉接器，直接產生模擬的步態或 sEMG 波形。
+3. **上層業務邏輯完全「只認介面、不認硬體」**：Unity 上層模組（`SlowJogging`、`StepCounter`、sEMG 演算法、`apiConnect`）只訂閱 `ISensorReceiver` 傳來的標準數據，完全不需要知道資料是從 Android 藍牙、Windows USB 還是模擬器來的。
+
+### 為何這麼做？（解決的核心痛點與策略價值）
+1. **解決「改硬體或換平台就要重寫整套系統」的痛點**：
+   - 若沒有解耦，上層計步、節拍回饋與 UI 腳本會直接綁死 Android BLE `.jar`；未來要移植到 Windows PCVR 或更換不同廠牌的 sEMG 感測器時，所有上層腳本都必須大改，極易改壞既有功能。
+   - 解耦後，換平台或換感測器只需新增／替換對應的底層轉接器，上層核心演算法與後端 API 上傳邏輯一行都不用改。
+2. **一套程式碼同時支援多終端場域，大幅降低維護成本**：
+   - 居家復健（Android 手機／平板）、沉浸式訓練（一體機 VR）與醫院臨床（Windows PCVR + 高取樣率 sEMG）可共用同一套 Unity 核心專案，避免拆成多套專案造成版本分裂與重複除錯。
+3. **加速開發與驗證效率**：
+   - 開發人員在沒有實體感測器或僅使用 Windows 電腦時，可透過 Mock 實作直接進行完整流程測試與演算法調校，不再被實體硬體或特定作業系統卡住開發進度。
+4. **保留未來擴充彈性**：
+   - 未來若需導入新型態生理感測器（如 IMU、心率帶、多通道高頻 sEMG），只需實作同一介面即可無縫接入現有系統。
 
 ### 優缺點評估
 - **優點**：
